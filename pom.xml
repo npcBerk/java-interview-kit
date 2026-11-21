@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Editor-only aggregator: open the repo root in IntelliJ or VS Code and both the
+  leetcode project and the playground are imported. ./lc does not use this file;
+  it always builds leetcode/ on its own with leetcode/mvnw.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>interviewkit</groupId>
+    <artifactId>java-interview-kit</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>leetcode</module>
+        <module>playground</module>
+    </modules>
+</project>

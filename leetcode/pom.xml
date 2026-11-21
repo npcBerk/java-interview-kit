@@ -12,6 +12,12 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- ./lc test <no> narrows these to one problem so other unfinished
+             solutions can't break its build. common/ and support/ are always
+             compiled (wildcard imports need them); anything else it uses is still
+             compiled through the source path. -->
+        <lc.main.include>**/*.java</lc.main.include>
+        <lc.test.include>**/*.java</lc.test.include>
     </properties>
 
     <dependencyManagement>
@@ -42,6 +48,31 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.16.0</version>
+                <executions>
+                    <execution>
+                        <id>default-compile</id>
+                        <configuration>
+                            <includes>
+                                <include>${lc.main.include}</include>
+                                <include>interviewkit/common/**/*.java</include>
+                            </includes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>default-testCompile</id>
+                        <configuration>
+                            <testIncludes>
+                                <testInclude>${lc.test.include}</testInclude>
+                                <testInclude>interviewkit/support/**/*.java</testInclude>
+                            </testIncludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

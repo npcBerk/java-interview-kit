@@ -2,5 +2,6 @@
   "java.configuration.updateBuildConfiguration": "automatic",
   "java.import.maven.enabled": true,
   "java.test.config": { "name": "default" },
+  "java.debug.settings.onBuildFailureProceed": true,
   "files.exclude": { "**/target": true }
 }

@@ -4,6 +4,8 @@
 #   scripts/seed.sh scripts/my-list.tsv  # any TSV in the same format
 # Format (tab-separated): number  slug  pattern  title  signature   (";;" separates methods)
 # Problems that already exist are skipped, so it is safe to re-run.
+# New tests get LeetCode's examples (see ./lc examples). LC_NO_EXAMPLES=1 skips that, e.g. when
+# contributing stubs to the template, which must not contain LeetCode's examples.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LIST="${1:-$ROOT/scripts/blind75.tsv}"

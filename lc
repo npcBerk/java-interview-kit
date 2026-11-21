@@ -35,9 +35,11 @@ Usage: ./lc <command>
   open <no>                   Open the solution and its test in your editor
   test [no]                   Run one problem's tests (or all of them)
   new <no> <slug> <pattern> [signature]
-                              Create a solution + test skeleton
+                              Create a solution + test, with the examples from LeetCode
                               e.g. ./lc new 1 two-sum hashing "int[] twoSum(int[] nums, int target)"
                               Several methods: separate them with ";;"
+  examples [no] [--force]     Fill tests that are still empty with LeetCode's examples
+                              (all of them, or one; --force also rewrites written tests)
   fav <no> [note]             Add a problem to notes/favorites.md
   try [file]                  Run playground/Scratch.java (or the given file)
   update                      Pull the latest CLI, helpers and new stubs from the template
@@ -88,13 +90,42 @@ cmd_new() {
   echo "Created:"
   echo "  ${SRC#"$ROOT"/}/$pkg/$cls.java"
   echo "  ${TEST#"$ROOT"/}/$pkg/${cls}Test.java"
+  [ -n "${LC_NO_EXAMPLES:-}" ] && return
+  fill_examples "$SRC/$pkg/$cls.java" || echo "  Could not fetch the examples; the test is left for you to fill in."
+}
+
+# Writes LeetCode's examples into the tests of the given solution files (see scripts/Examples.java).
+fill_examples() {
+  "${JAVA_HOME:+$JAVA_HOME/bin/}java" "$ROOT/scripts/Examples.java" "$@"
+}
+
+cmd_examples() {
+  local force=() files=() f t
+  [ "${1:-}" = "--force" ] && { force=(--force); shift; }
+  [ "${2:-}" = "--force" ] && force=(--force)
+  if [ -n "${1:-}" ] && [ "$1" != "--force" ]; then
+    files=("$(find_solution "$1")")
+  else
+    [ ${#force[@]} -eq 0 ] || die "--force needs a problem number: ./lc examples <no> --force"
+    for f in $(all_solutions); do
+      t=$(echo "$f" | sed 's|/src/main/|/src/test/|; s|\.java$|Test.java|')
+      [ -f "$t" ] && ! grep -q 'addExamples();' "$t" && continue
+      files+=("$f")
+    done
+    [ ${#files[@]} -gt 0 ] || { echo "Every test already has examples."; return; }
+    echo "Fetching examples for ${#files[@]} problem(s)..."
+  fi
+  fill_examples ${force[@]+"${force[@]}"} "${files[@]}"
 }
 
 cmd_test() {
   local filter=() log
   if [ $# -ge 1 ]; then
     find_solution "$1" >/dev/null
-    filter=("-Dtest=P$1_*Test" "-Dsurefire.failIfNoSpecifiedTests=false")
+    # Compile only this problem (and what it uses), so a broken solution elsewhere doesn't block it.
+    filter=("-Dtest=P$1_*Test" "-Dsurefire.failIfNoSpecifiedTests=false"
+      "-Dlc.main.include=interviewkit/problems/*/P$1_*.java"
+      "-Dlc.test.include=interviewkit/problems/*/P$1_*Test.java")
   fi
   log=$(mktemp)
   if (cd "$LC" && ./mvnw -B -ntp test ${filter[@]+"${filter[@]}"} >"$log" 2>&1); then
@@ -117,7 +148,7 @@ cmd_list() {
     star=" "; grep -q "^- \*\*$num\*\*" "$FAV" 2>/dev/null && star="★"
     rows+="$pkg"$'\t'"$num"$'\t'"$(printf "%s %s %5s  %-14s %s" "$mark" "$star" "$num" "$pkg" "$(title_of "$f")")"$'\n'
   done
-  printf "%s" "$rows" | sort -t$'\t' -k1,1 -k2,2n | cut -f3-
+  printf "%s" "$rows" | sort -t$'\t' -k2,2n | cut -f3-
   echo
   echo "Solved: $solved / $total"
 }
@@ -175,9 +206,10 @@ cmd_try() {
   java -cp "$LC/target/classes" "$file"
 }
 
-
 # Files owned by the template. Solutions, tests and notes are never in this list.
-TOOL_PATHS=(lc scripts leetcode/templates leetcode/mvnw leetcode/mvnw.cmd leetcode/.mvn
+# The poms are here because ./lc test relies on them (lc.main.include / lc.test.include).
+TOOL_PATHS=(lc scripts .gitattributes pom.xml playground/pom.xml
+  leetcode/pom.xml leetcode/templates leetcode/mvnw leetcode/mvnw.cmd leetcode/.mvn
   leetcode/src/main/java/interviewkit/common leetcode/src/test/java/interviewkit/support notes/patterns.md)
 
 cmd_update() {
@@ -190,6 +222,7 @@ cmd_update() {
   git checkout template/main -- "${TOOL_PATHS[@]}"
   "$ROOT/scripts/seed.sh"
   echo "Updated from $(git rev-parse --short template/main). Review with: git status"
+  echo "Tests that are still empty can get LeetCode's examples with: ./lc examples"
 }
 
 case "${1:-help}" in
@@ -198,6 +231,7 @@ case "${1:-help}" in
   list|ls)  shift; cmd_list "$@" ;;
   progress) cmd_progress ;;
   random)   shift; cmd_random "$@" ;;
+  examples) shift; cmd_examples "$@" ;;
   fav)      shift; cmd_fav "$@" ;;
   open)     shift; cmd_open "$@" ;;
   try)      shift; cmd_try "$@" ;;

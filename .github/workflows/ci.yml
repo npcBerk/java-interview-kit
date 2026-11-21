@@ -19,3 +19,9 @@ jobs:
         run: shellcheck lc scripts/*.sh
       - name: Tests
         run: ./lc test
+      - name: Single-problem test (compiles only that problem)
+        run: rm -rf leetcode/target && ./lc test 1
+      - name: Examples script compiles
+        run: javac -d "$RUNNER_TEMP/examples" scripts/Examples.java
+      - name: Root aggregator (IDE import) builds
+        run: cd leetcode && ./mvnw -B -ntp -q -f ../pom.xml compile
